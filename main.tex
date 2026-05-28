@@ -1,0 +1,33 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{mechanicsdiagrams}
+
+\begin{document}
+	
+	\section*{Fixed LaTeX3 Mechanics Package Test}
+	
+	\subsection*{1. Modernized Incline Plane}
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}
+			% Parameters processed securely by l3keys
+			\drawIncline[incline-angle=38, incline-length=5.5]
+			\drawMassOnIncline[mass-pos=0.65, mass-label=$M$, mass-width=0.9cm]
+			
+			% Free Body Vectors anchor natively to (M)
+			\draw[mech@force] (M.center) -- ++(0,-1.4) node[below] {$Mg$};
+			\draw[mech@force] (M.center) -- ++({90+38}:1.2) node[above left] {$N$};
+		\end{tikzpicture}
+		\caption{Inclined plane built with clean separation of LaTeX3 logic and TikZ rendering.}
+	\end{figure}
+	
+	\subsection*{2. Modernized Linear Spring-Mass}
+	\begin{figure}[htbp]
+		\centering
+		\begin{tikzpicture}
+			\drawSpringMass[spring-length=3.5, spring-label=k_1, mass-label=$m$]
+		\end{tikzpicture}
+		\caption{Linear spring oscillator execution.}
+	\end{figure}
+	
+\end{document}

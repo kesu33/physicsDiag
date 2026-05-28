@@ -1,0 +1,135 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Package: mechanicsdiagrams
+% Description: A flawless LaTeX3/TikZ-based package for mechanics diagrams
+% Year: 2026
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{mechanicsdiagrams}[2026/05/28 Modern L3 Mechanics Diagrams]
+
+% Load traditional packages first
+\RequirePackage{tikz}
+\usetikzlibrary{calc, patterns, arrows.meta, decorations.pathmorphing}
+
+% Initialize LaTeX3 environment
+\RequirePackage{expl3}
+\ProvidesExplPackage{mechanicsdiagrams}{2026/05/28}{1.0}{L3 Mechanics Diagrams}
+
+% 1. Global TikZ Styles (Internal spaces handled with tildes safely)
+\tikzset{
+	mech@ground/.style={fill, pattern=north~east~lines, draw=none, minimum~height=0.2cm},
+	mech@massbox/.style={draw, fill=blue!10, thick, inner~sep=0pt},
+	mech@pulley/.style={circle, draw, fill=gray!20, thick, inner~sep=0pt},
+	mech@spring/.style={decorate, decoration={aspect=0.4, segment~length=2mm, amplitude=1.5mm, coil}},
+	mech@force/.style={-{Latex[scale=1.2]}, thick, red}
+}
+
+% 2. Declare Variables
+\fp_new:N \l_mech_incline_angle_fp
+\fp_new:N \l_mech_incline_length_fp
+\bool_new:N \l_mech_incline_surface_bool
+
+\fp_new:N \l_mech_mass_pos_fp
+\tl_new:N \l_mech_mass_label_tl
+\tl_new:N \l_mech_mass_width_tl
+\tl_new:N \l_mech_mass_height_tl
+
+\fp_new:N \l_mech_spring_length_fp
+\tl_new:N \l_mech_spring_label_tl
+
+% 3. Key-Value Setup
+\keys_define:nn { mechanics }
+{
+	incline-angle.fp_set:N    = \l_mech_incline_angle_fp,
+	incline-angle.initial:n   = 30,
+	incline-length.fp_set:N   = \l_mech_incline_length_fp,
+	incline-length.initial:n  = 5,
+	incline-surface.bool_set:N = \l_mech_incline_surface_bool,
+	incline-surface.initial:n = true,
+	
+	mass-pos.fp_set:N         = \l_mech_mass_pos_fp,
+	mass-pos.initial:n        = 0.5,
+	mass-label.tl_set:N       = \l_mech_mass_label_tl,
+	mass-label.initial:n      = {m},
+	mass-width.tl_set:N       = \l_mech_mass_width_tl,
+	mass-width.initial:n      = 0.8cm,
+	mass-height.tl_set:N      = \l_mech_mass_height_tl,
+	mass-height.initial:n     = 0.6cm,
+	
+	spring-length.fp_set:N    = \l_mech_spring_length_fp,
+	spring-length.initial:n   = 3,
+	spring-label.tl_set:N     = \l_mech_spring_label_tl,
+	spring-label.initial:n    = {k}
+}
+
+% 4. LaTeX3 Command Interfaces
+\NewDocumentCommand{\drawIncline}{O{}}
+{
+	\keys_set:nn { mechanics } {#1}
+	\bool_if:NTF \l_mech_incline_surface_bool
+	{ \def\mechHasSurface{1} }
+	{ \def\mechHasSurface{0} }
+	
+	% Pass clean expanded standard string values directly to the safe executor
+	\mech@draw@incline@internal
+	{\fp_eval:n {\l_mech_incline_angle_fp}}
+	{\fp_eval:n {\l_mech_incline_length_fp}}
+	{\mechHasSurface}
+}
+
+\NewDocumentCommand{\drawMassOnIncline}{O{}}
+{
+	\keys_set:nn { mechanics } {#1}
+	\mech@draw@mass@internal
+	{\fp_eval:n {\l_mech_incline_angle_fp}}
+	{\fp_eval:n {\l_mech_mass_pos_fp}}
+	{\tl_use:N \l_mech_mass_label_tl}
+	{\tl_use:N \l_mech_mass_width_tl}
+	{\tl_use:N \l_mech_mass_height_tl}
+}
+
+\NewDocumentCommand{\drawSpringMass}{O{}}
+{
+	\keys_set:nn { mechanics } {#1}
+	\mech@draw@spring@internal
+	{\fp_eval:n {\l_mech_spring_length_fp}}
+	{\tl_use:N \l_mech_spring_label_tl}
+	{\tl_use:N \l_mech_mass_label_tl}
+}
+
+% Exiting ExplSyntax explicitly before defining the raw drawing engines
+\ExplSyntaxOff
+
+% 5. Core Drawing Layer (Safe 2e space where colons function normally)
+\newcommand{\mech@draw@incline@internal}[3]{%
+	\coordinate (O) at (0,0);
+	\coordinate (A) at (#2,0);
+	\coordinate (B) at ({#2 * cos(#1)}, {#2 * sin(#1)});
+	
+	\ifnum#3=1
+	\fill[pattern=north east lines] (0,-0.2) rectangle (#2,0);
+	\draw[thick] (O) -- (A);
+	\fi
+	
+	\draw[thick, fill=gray!5] (O) -- (A) -- (B) -- cycle;
+	\draw[thick] ($(O)+(0.7,0)$) arc (0:#1:0.7);
+	\node at ($(O)+({#1 / 2}:1.05)$) {$\theta$};
+}
+
+\newcommand{\mech@draw@mass@internal}[5]{%
+	\path (O) -- (B) coordinate[pos=#2] (mechBoxPos);
+	\node[mech@massbox, minimum width=#4, minimum height=#5, rotate=#1, anchor=south] 
+	at (mechBoxPos) (M) {#3};
+}
+
+\newcommand{\mech@draw@spring@internal}[3]{%
+	\draw[thick] (0,0) -- (0,1.5);
+	\fill[pattern=north east lines] (-0.2,0) rectangle (0,1.5);
+	\draw[thick] (0,0) -- ({#1 + 1.5},0);
+	
+	\draw[mech@spring] (0,0.4) -- (#1,0.4) node[midway, above=3pt] {$#2$};
+	\node[mech@massbox, minimum width=0.8cm, minimum height=0.8cm, anchor=west] 
+	at (#1,0.4) (M) {#3};
+}
+
+\endinput

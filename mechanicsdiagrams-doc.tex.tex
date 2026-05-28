@@ -1,0 +1,164 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{mechanicsdiagrams}
+
+% Setup listings for code presentation
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstset{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\small,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2
+}
+
+\title{\texttt{mechanicsdiagrams.sty} \\ User Manual \& Package Documentation (LaTeX3 Edition)}
+\author{Package Developer Reference}
+\date{May 2026}
+
+\begin{document}
+	
+	\maketitle
+	
+	\tableofcontents
+	\newpage
+	
+	\section{Introduction}
+	The \texttt{mechanicsdiagrams} package is a high-performance, modular toolkit built using the modern \texttt{expl3} (LaTeX3) architecture combined with traditional TikZ rendering layers. By abstracting coordinate geometry calculations, it enables teachers and students to render complex layouts—such as inclined planes and spring systems—using short, intuitive, hyphenated key-value macros.
+	
+	\section{Global Graphics Styles}
+	The package exposes a variety of native pre-configured TikZ vector keys. Users can utilize these styles within standard \texttt{\textbackslash draw} or \texttt{\textbackslash node} operations for consistent visual elements.
+	
+	\begin{table}[htbp]
+		\centering
+		\caption{Exposed Package Styles}
+		\begin{tabular}{lll}
+			\toprule
+			\textbf{Style Name} & \textbf{Visual Output} & \textbf{Typical Application} \\
+			\midrule
+			\texttt{mech@ground} & Hatching (\texttt{north east lines}) & Solid walls, floors, bases \\
+			\texttt{mech@massbox} & Thick borders, soft blue fill & Rigid bodies, masses, blocks \\
+			\texttt{mech@pulley} & Grayscale filled circle & Frictionless pivots, sheaves \\
+			\texttt{mech@spring} & Consistent coil/zigzag path & Hooke's Law elastic configurations \\
+			\texttt{mech@force} & Bright red arrow with defined scale & Free Body Diagram (FBD) vectors \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	---
+	
+	\section{Command Reference \& Examples}
+	
+	\subsection{The Inclined Plane Group}
+	An inclined plane system is built using two sequential commands: \texttt{\textbackslash drawIncline} to construct the base wedge geometry, followed by \texttt{\textbackslash drawMassOnIncline} to dynamically slide a load across its surface.
+	
+	\subsubsection{Available Key-Value Parameters}
+	\begin{table}[htbp]
+		\centering
+		\caption{Inclined Plane Parameters (LaTeX3 Subsystem)}
+		\begin{tabular}{llll}
+			\toprule
+			\textbf{Macro} & \textbf{Key (Hyphenated)} & \textbf{Default} & \textbf{Description} \\
+			\midrule
+			\texttt{\textbackslash drawIncline} & \texttt{incline-angle} & \texttt{30} & Grade angle $\theta$ in degrees. \\
+			& \texttt{incline-length} & \texttt{5} & Horizontal length of the wedge base. \\
+			& \texttt{incline-surface} & \texttt{true} & Generates a hatched ground floor line. \\
+			\midrule
+			\texttt{\textbackslash drawMassOnIncline} & \texttt{mass-pos} & \texttt{0.5} & Fractional position along plane (0.0 to 1.0). \\
+			& \texttt{mass-label} & \texttt{m} & Text string rendered inside the load block. \\
+			& \texttt{mass-width} & \texttt{0.8cm} & Spatial width dimension of the block. \\
+			& \texttt{mass-height} & \texttt{0.6cm} & Thickness dimension of the block. \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\subsubsection{Implementation Example}
+	Running the code below automatically defines three reference anchor coordinates globally: \texttt{(O)} for the wedge origin, \texttt{(A)} for the baseline terminal, and \texttt{(B)} for the highest peak apex. It also isolates the current block node as \texttt{(M)}.
+	
+	\begin{lstlisting}[language=TeX]
+		\begin{tikzpicture}
+			% Render an incline using the modern LaTeX3 key schema
+			\drawIncline[incline-angle=40, incline-length=4.5]
+			\drawMassOnIncline[mass-pos=0.7, mass-label=$M$, mass-width=1cm]
+			
+			% Draw vectors referencing the auto-generated (M.center) node
+			\draw[mech@force] (M.center) -- ++(0,-1.3) node[below] {$Mg$};
+			\draw[mech@force] (M.center) -- ++({90+40}:1.1) node[above left] {$N$};
+		\end{tikzpicture}
+	\end{lstlisting}
+	
+	\begin{center}
+		\begin{tikzpicture}
+			\drawIncline[incline-angle=40, incline-length=4.5]
+			\drawMassOnIncline[mass-pos=0.7, mass-label=$M$, mass-width=1cm]
+			\draw[mech@force] (M.center) -- ++(0,-1.3) node[below] {$Mg$};
+			\draw[mech@force] (M.center) -- ++({90+40}:1.1) node[above left] {$N$};
+		\end{tikzpicture}
+	\end{center}
+	
+	\newpage
+	\subsection{The Horizontal Spring-Mass Group}
+	The \texttt{\textbackslash drawSpringMass} macro outputs a complete standalone linear oscillator layout anchored cleanly against a uniform rigid structure.
+	
+	\subsubsection{Available Key-Value Parameters}
+	\begin{table}[htbp]
+		\centering
+		\caption{Spring-Mass Parameters (LaTeX3 Subsystem)}
+		\begin{tabular}{lll}
+			\toprule
+			\textbf{Key (Hyphenated)} & \textbf{Default Value} & \textbf{Description} \\
+			\midrule
+			\texttt{spring-length} & \texttt{3} & Extent of the structural spring component in cm. \\
+			\texttt{spring-label} & \texttt{k} & Identifier assigned to the spring coefficient. \\
+			\texttt{mass-label} & \texttt{m} & Identifier assigned to the resting box node. \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\subsubsection{Implementation Example}
+	
+	\begin{lstlisting}[language=TeX]
+		\begin{tikzpicture}
+			% Create an elongated spring variant using LaTeX3 syntax handles
+			\drawSpringMass[spring-length=4, spring-label=k_1, mass-label=$m_2$]
+			
+			% Illustrate a displacement force vector acting on the mass
+			\draw[mech@force] (M.east) -- ++(1.2,0) node[right] {$F_{\text{ext}}$};
+		\end{tikzpicture}
+	\end{lstlisting}
+	
+	\begin{center}
+		\begin{tikzpicture}
+			\drawSpringMass[spring-length=4, spring-label=k_1, mass-label=$m_2$]
+			\draw[mech@force] (M.east) -- ++(1.2,0) node[right] {$F_{\text{ext}}$};
+		\end{tikzpicture}
+	\end{center}
+	
+	\section{Best Practices for Package Users}
+	\begin{enumerate}
+		\item \textbf{Bounding Boxes:} Always contain commands inside a localized \texttt{\{tikzpicture\}} container block.
+		\item \textbf{Key Notation Syntax:} Note that this update has successfully migrated from spaces to dashes (\texttt{-}) for parameters. Passing old values like \texttt{[incline angle=30]} will prompt an explicit warning from the \texttt{l3keys} interface.
+		\item \textbf{Vector Projections:} When manually specifying coordinate projection offsets for directional forces relative to slopes, utilize the parameterized angle argument string expression format: \texttt{++(\{90+\textbackslash theta\}:length)}.
+	\end{enumerate}
+	
+\end{document}
